@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wallet - Enviar Dinero</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    <style>
+        .contacto-item { cursor: pointer; transition: 0.2s; }
+        .contacto-item.seleccionado { background-color: #cfe2ff !important; border-color: #b6d4fe; }
+    </style>
+</head>
+<body class="bg-light">
+
+    <div class="container py-5" style="max-width: 500px;">
+        <div class="card p-4 shadow-sm">
+            <h2 class="text-center text-primary mb-4 fw-bold">Enviar Dinero</h2>
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Buscar en la agenda de transferencias</label>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="searchBar" placeholder="Buscar por nombre o alias...">
+                </div>
+            </div>
+
+            <div class="list-group mb-3" id="listaContactos">
+                <div class="list-group-item contacto-item p-3 bg-white" data-nombre="Camila Roman" data-alias="camila.wallet">
+                    <strong>Camila Roman</strong><br><small class="text-muted">BCI | Alias: Camilita</small>
+                </div>
+                <div class="list-group-item contacto-item p-3 bg-white" data-nombre="Manuel Roman" data-alias="manuel.roman">
+                    <strong>Manuel Roman</strong><br><small class="text-muted">Banco Santander | Alias: Antonio</small>
+                </div>
+            </div>
+
+            <button type="button" id="btnEnviarDinero" class="btn btn-danger w-100 py-2 mb-3 d-none">Enviar $5.000 al contacto seleccionado</button>
+
+            <div class="mb-4">
+                <button type="button" id="btnMostrarFormContacto" class="btn btn-outline-secondary w-100">➕ Agregar nuevo contacto</button>
+            </div>
+
+            <div id="contenedorFormContacto" class="card p-3 mb-4 bg-white border shadow-sm" style="display: none;">
+                <h5 class="mb-3 text-secondary">Nuevo Contacto</h5>
+                <form id="newContactForm">
+                    <div class="mb-2">
+                        <input type="text" id="cNombre" class="form-control form-control-sm" placeholder="Nombre y Apellido" required>
+                    </div>
+                    <div class="mb-2">
+                        <input type="number" id="cCbu" class="form-control form-control-sm" placeholder="Número de CBU (mínimo 10 dígitos)" required>
+                    </div>
+                    <div class="mb-2">
+                        <input type="text" id="cAlias" class="form-control form-control-sm" placeholder="Alias" required>
+                    </div>
+                    <div class="mb-2">
+                        <input type="text" id="cBanco" class="form-control form-control-sm" placeholder="Nombre del Banco" required>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-sm btn-primary w-50">Guardar</button>
+                        <button type="button" id="btnCancelarContacto" class="btn btn-sm btn-light w-50 border">Cancelar</button>
+                    </div>
+                </form>
+            </div>
+ 
+            <a href="menu.html" class="btn btn-light w-100 text-muted">Volver al Menú Principal</a>
+            
+            <div id="confirmacionEnvio" class="alert alert-success text-center mt-3 fw-bold d-none" role="alert"></div>
+        </div>
+    </div>
+ 
+    <script>
+        $(document).ready(function() {
+            let contactoSeleccionado = null;
+
+            // Mostrar y ocultar usando jQuery (.show() y .hide())
+            $('#btnMostrarFormContacto').click(function() { $('#contenedorFormContacto').show(200); });
+            $('#btnCancelarContacto').click(function() { $('#contenedorFormContacto').hide(200); });
+
+            // Validar campos y agregar a la agenda
+            $('#newContactForm').submit(function(e) {
+                e.preventDefault();
+                const nombre = $('#cNombre').val().trim();
+                const cbu = $('#cCbu').val().trim();
+                const alias = $('#cAlias').val().trim();
+                const banco = $('#cBanco').val().trim();
+
+                if (cbu.length < 10) {
+                    alert("Validación: El CBU debe contener al menos 10 dígitos.");
+                    return;
+                }
+
+                $('#listaContactos').append(`
+                    <div class="list-group-item contacto-item p-3 bg-white" data-nombre="${nombre}" data-alias="${alias}">
+                        <strong>${nombre}</strong><br><small class="text-muted">${banco} | Alias: ${alias}</small>
+                    </div>
+                `);
+
+                alert("Contacto guardado con éxito.");
+                $('#contenedorFormContacto').hide(200);
+                $('#newContactForm')[0].reset();
+            });
+
+            // Búsqueda interactiva en la agenda
+            $('#searchBar').on('keyup', function() {
+                const valor = $(this).val().toLowerCase();
+                $('#listaContactos .contacto-item').filter(function() {
+                    $(this).toggle($(this).attr('data-nombre').toLowerCase().indexOf(valor) > -1 || $(this).attr('data-alias').toLowerCase().indexOf(valor) > -1);
+                });
+            });
+
+            // Seleccionar contacto y mostrar botón "Enviar dinero"
+            $(document).on('click', '.contacto-item', function() {
+                $('.contacto-item').removeClass('seleccionado');
+                $(this).addClass('seleccionado');
+                contactoSeleccionado = $(this).attr('data-nombre');
+                $('#btnEnviarDinero').removeClass('d-none');
+            });
+
+            // Simular envío de dinero
+            $('#btnEnviarDinero').click(function() {
+                let saldo = parseFloat(localStorage.getItem('walletSaldo') || '130000');
+                if (saldo >= 5000) {
+                    saldo -= 5000;
+                    localStorage.setItem('walletSaldo', saldo.toString());
+
+                    let movs = JSON.parse(localStorage.getItem('walletMovimientos') || '[]');
+                    movs.unshift({
+                        tipo: 'transferencia_enviada',
+                        detalle: `A ${contactoSeleccionado}`,
+                        monto: '-$5.000',
+                        clase: 'bg-danger-subtle text-danger',
+                        fecha: 'Hoy'
+                    });
+                    localStorage.setItem('walletMovimientos', JSON.stringify(movs));
+
+                    $('#confirmacionEnvio').text(`Envío exitoso: Se transfirieron $5.000 a ${contactoSeleccionado}.`).removeClass('d-none');
+                    $('#btnEnviarDinero').addClass('d-none');
+                    $('.contacto-item').removeClass('seleccionado');
+
+                    setTimeout(function() { window.location.href = "menu.html"; }, 2000);
+                } else {
+                    alert("Saldo insuficiente.");
+                }
+            });
+        });
+    </script>
+</body>
+</html>
